@@ -16,7 +16,13 @@ request.interceptors.request.use(config => {
 })
 
 request.interceptors.response.use(
-  response => response.data,
+  response => {
+    const data = response.data
+    if (data.code && data.code !== 200) {
+      return Promise.reject({ response: { data } })
+    }
+    return data
+  },
   error => {
     return Promise.reject(error)
   }

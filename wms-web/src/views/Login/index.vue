@@ -31,16 +31,12 @@ const form = reactive({ username: '', password: '' })
 const handleLogin = async () => {
   try {
     const res = await request.post('/system/auth/login', form)
-    if (res.code === 200) {
-      userStore.setUser(res.data.user)
-      userStore.setMenus(res.data.menus || [])
-      ElMessage.success('登录成功')
-      router.push('/dashboard')
-    } else {
-      ElMessage.error(res.msg)
-    }
-  } catch {
-    ElMessage.error('登录失败')
+    userStore.setUser(res.data.user)
+    userStore.setMenus(res.data.menus || [])
+    ElMessage.success('登录成功')
+    router.push('/dashboard')
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '登录失败')
   }
 }
 </script>
