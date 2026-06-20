@@ -20,7 +20,7 @@
       </el-menu>
     </el-aside>
     <el-container>
-      <div v-if="userStore.isRoleSwitched" class="role-switch-alert">
+      <div v-if="userStore.isRoleSwitched && userStore.currentRole !== '系统管理员'" class="role-switch-alert">
         <span>您正在以「{{ userStore.currentRole }}」角色查看系统</span>
         <el-button type="primary" text size="small" @click="restoreRole">恢复默认</el-button>
       </div>
@@ -47,9 +47,6 @@
           <span class="user-info" v-if="userStore.user">
             <el-icon><User /></el-icon>
             {{ userStore.user.realName || userStore.user.username }}
-            <el-tag size="small" type="info" style="margin-left: 6px">
-              {{ userStore.isRoleSwitched ? userStore.currentRole : (userStore.user.roles?.[0] || '') }}
-            </el-tag>
           </span>
           <el-button type="danger" text @click="logout">退出登录</el-button>
         </div>
