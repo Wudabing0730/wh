@@ -46,9 +46,9 @@
           <span class="user-info" v-if="userStore.user">
             <el-icon><User /></el-icon>
             {{ userStore.user.realName || userStore.user.username }}
-            <template v-if="userStore.user.roles">
-              <el-tag v-for="r in userStore.user.roles" :key="r" size="small" type="info" style="margin-left: 4px">{{ r }}</el-tag>
-            </template>
+            <el-tag size="small" type="info" style="margin-left: 6px">
+              {{ userStore.isRoleSwitched ? userStore.currentRole : (userStore.user.roles?.[0] || '') }}
+            </el-tag>
           </span>
           <el-button type="danger" text @click="logout">退出登录</el-button>
         </div>
@@ -117,7 +117,8 @@ const selectedRoleId = ref(null)
 onMounted(async () => {
   try {
     const res = await roleList()
-    roleOptions.value = res.data || []
+    roleOptions.value = (res.data || [])
+      .filter(r => userStore.user?.roles?.includes(r.roleName))
   } catch (e) {
     // ignore
   }

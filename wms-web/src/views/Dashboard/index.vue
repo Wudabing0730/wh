@@ -15,13 +15,17 @@
         </el-card>
       </el-col>
       <el-col :span="6">
-        <el-card shadow="hover" class="stat-card warning" @click="$router.push('/inbound/order')">
+        <el-card shadow="hover" class="stat-card warning"
+          :class="{ clickable: canAccess('inbound:order:list') }"
+          @click="canAccess('inbound:order:list') && $router.push('/inbound/order')">
           <div class="stat-value">{{ overview.pendingInbound || 0 }}</div>
           <div class="stat-label">待审核入库</div>
         </el-card>
       </el-col>
       <el-col :span="6">
-        <el-card shadow="hover" class="stat-card danger" @click="$router.push('/outbound/order')">
+        <el-card shadow="hover" class="stat-card danger"
+          :class="{ clickable: canAccess('outbound:order:list') }"
+          @click="canAccess('outbound:order:list') && $router.push('/outbound/order')">
           <div class="stat-value">{{ overview.pendingOutbound || 0 }}</div>
           <div class="stat-label">待审核出库</div>
         </el-card>
@@ -36,7 +40,9 @@
         </el-card>
       </el-col>
       <el-col :span="6">
-        <el-card shadow="hover" class="stat-card" @click="$router.push('/stock/check')">
+        <el-card shadow="hover" class="stat-card"
+          :class="{ clickable: canAccess('check:task:list') }"
+          @click="canAccess('check:task:list') && $router.push('/stock/check')">
           <div class="stat-value">{{ overview.pendingCheck || 0 }}</div>
           <div class="stat-label">待处理盘点</div>
         </el-card>
@@ -61,10 +67,15 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import * as echarts from 'echarts'
 import { dashboardOverview, dashboardCharts } from '@/api/dashboard'
 import { productAll } from '@/api/base'
+import { useUserStore } from '@/stores/user'
+
+const userStore = useUserStore()
+const menus = computed(() => userStore.menus || [])
+const canAccess = (perm) => menus.value.includes(perm)
 
 const overview = ref({})
 const chart1Ref = ref(null)
@@ -138,6 +149,7 @@ const handleResize = () => { chart1?.resize(); chart2?.resize() }
 .dashboard h2 { margin-bottom: 16px; }
 .stats-row { margin-bottom: 0; }
 .stat-card { text-align: center; cursor: default; }
+.stat-card.clickable { cursor: pointer; }
 .stat-card.warning { background: #fdf6ec; }
 .stat-card.danger { background: #fef0f0; }
 .stat-card.info { background: #f4f4f5; }
