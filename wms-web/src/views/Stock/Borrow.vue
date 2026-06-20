@@ -72,6 +72,9 @@
 
     <el-dialog v-model="returnDialogVisible" title="归还登记" width="400px">
       <el-form :model="returnForm" label-width="100px">
+        <el-form-item label="待归还数量">
+          <span>{{ stillOwedQty }}</span>
+        </el-form-item>
         <el-form-item label="归还数量">
           <el-input-number v-model="returnForm.returnQuantity" :min="0" :precision="2" />
         </el-form-item>
@@ -88,7 +91,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { borrowList, borrowSave, borrowReturn, borrowDelete } from '@/api/stock'
-import { productList } from '@/api/base'
+import { productAll } from '@/api/base'
 import { useUserStore } from '@/stores/user'
 
 const loading = ref(false)
@@ -103,12 +106,13 @@ const products = ref([])
 const userStore = useUserStore()
 const form = reactive({ productId: null, quantity: 0, borrower: '', expectedReturnDate: '', remark: '' })
 const returnForm = reactive({ recordId: null, returnQuantity: 0 })
+const stillOwedQty = ref(0)
 
 onMounted(async () => { await Promise.all([loadData(), loadProducts()]) })
 
 const loadProducts = async () => {
-  const res = await productList({ page: 1, size: 100 })
-  products.value = res.data.records
+  const res = await productAll()
+  products.value = res.data
 }
 
 const getProductName = (id) => {
@@ -144,22 +148,33 @@ const handleSave = async () => {
 
 const openReturnDialog = (row) => {
   returnForm.recordId = row.recordId
-  returnForm.returnQuantity = row.quantity
+  const returned = row.returnQuantity ? Number(row.returnQuantity) : 0
+  const owed = Number(row.quantity) - returned
+  stillOwedQty.value = owed
+  returnForm.returnQuantity = owed > 0 ? owed : 0
   returnDialogVisible.value = true
 }
 
 const handleReturn = async () => {
-  await borrowReturn(returnForm.recordId, { returnQuantity: returnForm.returnQuantity })
-  ElMessage.success('归还成功')
-  returnDialogVisible.value = false
-  loadData()
+  try {
+    await borrowReturn(returnForm.recordId, { returnQuantity: returnForm.returnQuantity })
+    ElMessage.success('归还成功')
+    returnDialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '归还失败')
+  }
 }
 
 const handleDelete = async (id) => {
   await ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' })
-  await borrowDelete(id)
-  ElMessage.success('删除成功')
-  loadData()
+  try {
+    await borrowDelete(id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '删除失败')
+  }
 }
 </script>
 

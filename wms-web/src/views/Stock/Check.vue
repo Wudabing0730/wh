@@ -70,7 +70,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { checkList, checkSave, checkProcess, checkCancel, checkDelete } from '@/api/stock'
-import { productList } from '@/api/base'
+import { productAll } from '@/api/base'
 import { useUserStore } from '@/stores/user'
 
 const loading = ref(false)
@@ -86,8 +86,8 @@ const form = reactive({ productId: null, actualQuantity: 0, remark: '' })
 onMounted(async () => { await Promise.all([loadData(), loadProducts()]) })
 
 const loadProducts = async () => {
-  const res = await productList({ page: 1, size: 100 })
-  products.value = res.data.records
+  const res = await productAll()
+  products.value = res.data
 }
 
 const getProductName = (id) => {
@@ -109,31 +109,47 @@ const openDialog = () => {
 }
 
 const handleSave = async () => {
-  await checkSave({ ...form, operatorId: userStore.user.userId })
-  ElMessage.success('盘点创建成功')
-  dialogVisible.value = false
-  loadData()
+  try {
+    await checkSave({ ...form, operatorId: userStore.user.userId })
+    ElMessage.success('盘点创建成功')
+    dialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '创建失败')
+  }
 }
 
 const handleProcess = async (id) => {
   await ElMessageBox.confirm('确认执行盈亏处理？将以实盘数量更新库存', '提示', { type: 'warning' })
-  await checkProcess(id)
-  ElMessage.success('盈亏处理完成')
-  loadData()
+  try {
+    await checkProcess(id)
+    ElMessage.success('盈亏处理完成')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '处理失败')
+  }
 }
 
 const handleCancel = async (id) => {
   await ElMessageBox.confirm('确认取消该盘点？', '提示', { type: 'warning' })
-  await checkCancel(id)
-  ElMessage.success('已取消')
-  loadData()
+  try {
+    await checkCancel(id)
+    ElMessage.success('已取消')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '操作失败')
+  }
 }
 
 const handleDelete = async (id) => {
   await ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' })
-  await checkDelete(id)
-  ElMessage.success('删除成功')
-  loadData()
+  try {
+    await checkDelete(id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '删除失败')
+  }
 }
 </script>
 

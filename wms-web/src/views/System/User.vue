@@ -124,21 +124,29 @@ const openDialog = (row) => {
 }
 
 const handleSave = async () => {
-  if (isEdit.value) {
-    await userUpdate({ userId: currentUserId.value, ...form })
-  } else {
-    await userSave({ ...form })
+  try {
+    if (isEdit.value) {
+      await userUpdate({ userId: currentUserId.value, ...form })
+    } else {
+      await userSave({ ...form })
+    }
+    ElMessage.success('保存成功')
+    dialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '保存失败')
   }
-  ElMessage.success('保存成功')
-  dialogVisible.value = false
-  loadData()
 }
 
 const handleDelete = async (id) => {
   await ElMessageBox.confirm('确定删除该用户？', '提示', { type: 'warning' })
-  await userDelete(id)
-  ElMessage.success('删除成功')
-  loadData()
+  try {
+    await userDelete(id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '删除失败')
+  }
 }
 
 const openRoleDialog = async (row) => {
@@ -149,9 +157,13 @@ const openRoleDialog = async (row) => {
 }
 
 const handleSaveRoles = async () => {
-  await userSetRoles(currentUserId.value, selectedRoleIds.value)
-  ElMessage.success('角色分配成功')
-  roleDialogVisible.value = false
+  try {
+    await userSetRoles(currentUserId.value, selectedRoleIds.value)
+    ElMessage.success('角色分配成功')
+    roleDialogVisible.value = false
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '保存失败')
+  }
 }
 </script>
 

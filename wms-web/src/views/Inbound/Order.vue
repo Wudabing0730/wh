@@ -76,7 +76,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { inboundList, inboundSave, inboundConfirm, inboundReject, inboundDelete } from '@/api/inbound'
-import { productList } from '@/api/base'
+import { productAll } from '@/api/base'
 import { useUserStore } from '@/stores/user'
 
 const loading = ref(false)
@@ -96,8 +96,8 @@ onMounted(async () => {
 })
 
 const loadProducts = async () => {
-  const res = await productList({ page: 1, size: 100 })
-  products.value = res.data.records
+  const res = await productAll()
+  products.value = res.data
 }
 
 const getProductName = (id) => {
@@ -130,23 +130,35 @@ const handleSave = async () => {
 
 const handleConfirm = async (row) => {
   await ElMessageBox.confirm('确认审核通过？审核后将增加库存', '提示', { type: 'warning' })
-  await inboundConfirm(row.orderId, { operatorId: userStore.user.userId })
-  ElMessage.success('审核通过')
-  loadData()
+  try {
+    await inboundConfirm(row.orderId, { operatorId: userStore.user.userId })
+    ElMessage.success('审核通过')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '审核失败')
+  }
 }
 
 const handleReject = async (row) => {
   await ElMessageBox.confirm('确认拒绝？', '提示', { type: 'warning' })
-  await inboundReject(row.orderId, { operatorId: userStore.user.userId })
-  ElMessage.success('已拒绝')
-  loadData()
+  try {
+    await inboundReject(row.orderId, { operatorId: userStore.user.userId })
+    ElMessage.success('已拒绝')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '操作失败')
+  }
 }
 
 const handleDelete = async (id) => {
   await ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' })
-  await inboundDelete(id)
-  ElMessage.success('删除成功')
-  loadData()
+  try {
+    await inboundDelete(id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '删除失败')
+  }
 }
 
 const statusType = (s) => s === 1 ? 'success' : s === 2 ? 'danger' : 'warning'

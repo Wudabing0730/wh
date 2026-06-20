@@ -71,6 +71,20 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
+const menuIconMap = {
+  '/dashboard': 'DataAnalysis',
+  '/system/user': 'User',
+  '/system/role': 'Avatar',
+  '/base/category': 'Collection',
+  '/base/location': 'Location',
+  '/base/product': 'Goods',
+  '/inbound/order': 'Download',
+  '/outbound/order': 'Upload',
+  '/stock/current': 'List',
+  '/stock/borrow': 'Share',
+  '/stock/check': 'Checked'
+}
+
 const activeMenu = computed(() => route.path)
 
 const menuItems = computed(() => {
@@ -84,7 +98,7 @@ const menuItems = computed(() => {
     .map(r => ({
       path: r.path,
       title: r.meta.title,
-      icon: 'Menu'
+      icon: menuIconMap[r.path] || 'Menu'
     }))
 })
 

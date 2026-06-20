@@ -82,7 +82,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { outboundList, outboundSave, outboundConfirm, outboundReject, outboundDelete } from '@/api/outbound'
-import { productList } from '@/api/base'
+import { productAll } from '@/api/base'
 import { useUserStore } from '@/stores/user'
 
 const loading = ref(false)
@@ -100,8 +100,8 @@ const form = reactive({ productId: null, quantity: 0, unitPrice: null, departmen
 onMounted(async () => { await Promise.all([loadData(), loadProducts()]) })
 
 const loadProducts = async () => {
-  const res = await productList({ page: 1, size: 100 })
-  products.value = res.data.records
+  const res = await productAll()
+  products.value = res.data
 }
 
 const getProductName = (id) => {
@@ -145,16 +145,24 @@ const handleConfirm = async (row) => {
 
 const handleReject = async (row) => {
   await ElMessageBox.confirm('确认拒绝？', '提示', { type: 'warning' })
-  await outboundReject(row.orderId, { operatorId: userStore.user.userId })
-  ElMessage.success('已拒绝')
-  loadData()
+  try {
+    await outboundReject(row.orderId, { operatorId: userStore.user.userId })
+    ElMessage.success('已拒绝')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '操作失败')
+  }
 }
 
 const handleDelete = async (id) => {
   await ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' })
-  await outboundDelete(id)
-  ElMessage.success('删除成功')
-  loadData()
+  try {
+    await outboundDelete(id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '删除失败')
+  }
 }
 </script>
 

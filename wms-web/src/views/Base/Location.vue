@@ -73,21 +73,29 @@ const openDialog = (row) => {
 }
 
 const handleSave = async () => {
-  if (isEdit.value) {
-    await locationUpdate({ locationId: currentId.value, ...form, status: 1 })
-  } else {
-    await locationSave({ ...form, status: 1 })
+  try {
+    if (isEdit.value) {
+      await locationUpdate({ locationId: currentId.value, ...form, status: 1 })
+    } else {
+      await locationSave({ ...form, status: 1 })
+    }
+    ElMessage.success('保存成功')
+    dialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '保存失败')
   }
-  ElMessage.success('保存成功')
-  dialogVisible.value = false
-  loadData()
 }
 
 const handleDelete = async (id) => {
   await ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' })
-  await locationDelete(id)
-  ElMessage.success('删除成功')
-  loadData()
+  try {
+    await locationDelete(id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '删除失败')
+  }
 }
 </script>
 

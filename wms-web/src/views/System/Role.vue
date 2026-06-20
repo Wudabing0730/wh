@@ -110,21 +110,29 @@ const openDialog = (row) => {
 }
 
 const handleSave = async () => {
-  if (isEdit.value) {
-    await roleUpdate({ roleId: currentRoleId.value, ...form })
-  } else {
-    await roleSave({ ...form })
+  try {
+    if (isEdit.value) {
+      await roleUpdate({ roleId: currentRoleId.value, ...form })
+    } else {
+      await roleSave({ ...form })
+    }
+    ElMessage.success('保存成功')
+    dialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '保存失败')
   }
-  ElMessage.success('保存成功')
-  dialogVisible.value = false
-  loadData()
 }
 
 const handleDelete = async (id) => {
   await ElMessageBox.confirm('确定删除该角色？', '提示', { type: 'warning' })
-  await roleDelete(id)
-  ElMessage.success('删除成功')
-  loadData()
+  try {
+    await roleDelete(id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '删除失败')
+  }
 }
 
 const openPermDialog = async (row) => {
@@ -143,11 +151,15 @@ const openPermDialog = async (row) => {
 }
 
 const handleSavePerms = async () => {
-  const keys = permTreeRef.value.getCheckedKeys()
-  const halfKeys = permTreeRef.value.getHalfCheckedKeys()
-  await roleSetPermissions(currentRoleId.value, [...keys, ...halfKeys])
-  ElMessage.success('权限保存成功')
-  permDialogVisible.value = false
+  try {
+    const keys = permTreeRef.value.getCheckedKeys()
+    const halfKeys = permTreeRef.value.getHalfCheckedKeys()
+    await roleSetPermissions(currentRoleId.value, [...keys, ...halfKeys])
+    ElMessage.success('权限保存成功')
+    permDialogVisible.value = false
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '保存权限失败')
+  }
 }
 </script>
 

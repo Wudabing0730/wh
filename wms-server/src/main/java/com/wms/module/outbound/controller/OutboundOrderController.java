@@ -59,6 +59,7 @@ public class OutboundOrderController {
         }
 
         stock.setQuantity(stock.getQuantity().subtract(order.getQuantity()));
+        stock.setLastUpdateTime(LocalDateTime.now());
         stockMapper.updateById(stock);
 
         order.setStatus(1);

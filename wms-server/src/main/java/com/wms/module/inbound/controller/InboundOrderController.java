@@ -3,6 +3,8 @@ package com.wms.module.inbound.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wms.common.R;
+import com.wms.module.base.entity.Product;
+import com.wms.module.base.mapper.ProductMapper;
 import com.wms.module.inbound.entity.InboundOrder;
 import com.wms.module.inbound.mapper.InboundOrderMapper;
 import com.wms.module.stock.entity.Stock;
@@ -22,6 +24,8 @@ public class InboundOrderController {
     private InboundOrderMapper inboundOrderMapper;
     @Autowired
     private StockMapper stockMapper;
+    @Autowired
+    private ProductMapper productMapper;
 
     @GetMapping("/list")
     public R<?> list(@RequestParam(defaultValue = "1") int page,
@@ -76,9 +80,15 @@ public class InboundOrderController {
             stock = new Stock();
             stock.setProductId(order.getProductId());
             stock.setQuantity(order.getQuantity());
+            Product product = productMapper.selectById(order.getProductId());
+            if (product != null) {
+                stock.setLocationId(product.getDefaultLocationId());
+            }
+            stock.setLastUpdateTime(LocalDateTime.now());
             stockMapper.insert(stock);
         } else {
             stock.setQuantity(stock.getQuantity().add(order.getQuantity()));
+            stock.setLastUpdateTime(LocalDateTime.now());
             stockMapper.updateById(stock);
         }
         return R.ok();

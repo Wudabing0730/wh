@@ -146,22 +146,30 @@ const openDialog = (row) => {
 }
 
 const handleSave = async () => {
-  const data = { ...form, status: 1 }
-  if (isEdit.value) {
-    await productUpdate({ ...data, productId: formId.productId })
-  } else {
-    await productSave(data)
+  try {
+    const data = { ...form, status: 1 }
+    if (isEdit.value) {
+      await productUpdate({ ...data, productId: formId.productId })
+    } else {
+      await productSave(data)
+    }
+    ElMessage.success('保存成功')
+    dialogVisible.value = false
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '保存失败')
   }
-  ElMessage.success('保存成功')
-  dialogVisible.value = false
-  loadData()
 }
 
 const handleDelete = async (id) => {
   await ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' })
-  await productDelete(id)
-  ElMessage.success('删除成功')
-  loadData()
+  try {
+    await productDelete(id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || '删除失败')
+  }
 }
 </script>
 

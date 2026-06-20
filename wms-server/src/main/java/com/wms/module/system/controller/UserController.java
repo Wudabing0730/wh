@@ -54,6 +54,12 @@ public class UserController {
         if (user.getPassword() != null && !user.getPassword().isEmpty()) {
             user.setSalt("salt_" + System.currentTimeMillis());
             user.setPassword(PasswordUtil.encrypt(user.getPassword(), user.getSalt()));
+        } else {
+            User dbUser = userMapper.selectById(user.getUserId());
+            if (dbUser != null) {
+                user.setPassword(dbUser.getPassword());
+                user.setSalt(dbUser.getSalt());
+            }
         }
         userMapper.updateById(user);
         return R.ok();

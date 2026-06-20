@@ -28,7 +28,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { stockList } from '@/api/stock'
-import { productList, locationList } from '@/api/base'
+import { productAll, locationList } from '@/api/base'
 
 const loading = ref(false)
 const tableData = ref([])
@@ -39,8 +39,8 @@ const products = ref([])
 const locations = ref([])
 
 onMounted(async () => {
-  const [prodRes, locRes] = await Promise.all([productList({ page: 1, size: 100 }), locationList()])
-  products.value = prodRes.data.records
+  const [prodRes, locRes] = await Promise.all([productAll(), locationList()])
+  products.value = prodRes.data
   locations.value = locRes.data
   loadData()
 })

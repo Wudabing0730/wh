@@ -45,6 +45,7 @@ public class BorrowRecordController {
         }
 
         stock.setQuantity(stock.getQuantity().subtract(record.getQuantity()));
+        stock.setLastUpdateTime(LocalDateTime.now());
         stockMapper.updateById(stock);
 
         record.setRecordNo("BR" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) +
@@ -67,21 +68,25 @@ public class BorrowRecordController {
             return R.error("归还数量必须大于0");
         }
 
+        BigDecimal borrowed = record.getQuantity();
+        BigDecimal prevReturn = record.getReturnQuantity() != null ? record.getReturnQuantity() : BigDecimal.ZERO;
+        BigDecimal stillOwed = borrowed.subtract(prevReturn);
+
+        BigDecimal actualReturn = returnQty.compareTo(stillOwed) < 0 ? returnQty : stillOwed;
+
         Stock stock = stockMapper.selectOne(
                 new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, record.getProductId()));
         if (stock != null) {
-            stock.setQuantity(stock.getQuantity().add(returnQty));
+            stock.setQuantity(stock.getQuantity().add(actualReturn));
+            stock.setLastUpdateTime(LocalDateTime.now());
             stockMapper.updateById(stock);
         }
 
-        BigDecimal prevReturn = record.getReturnQuantity() != null ? record.getReturnQuantity() : BigDecimal.ZERO;
-        BigDecimal totalReturn = prevReturn.add(returnQty);
+        BigDecimal totalReturn = prevReturn.add(actualReturn);
         record.setReturnQuantity(totalReturn);
         record.setActualReturnDate(LocalDate.now());
 
-        BigDecimal borrowed = record.getQuantity();
         if (totalReturn.compareTo(borrowed) >= 0) {
-            record.setReturnQuantity(borrowed);
             record.setStatus(1);
         } else {
             record.setStatus(2);
@@ -101,7 +106,7 @@ public class BorrowRecordController {
     public R<?> delete(@PathVariable Long id) {
         BorrowRecord record = borrowRecordMapper.selectById(id);
         if (record == null) return R.error("借出记录不存在");
-        if (record.getStatus() == 0) return R.error("借出中的记录不能删除，请先归还");
+        if (record.getStatus() == 0 || record.getStatus() == 2) return R.error("借出中或部分归还的记录不能删除，请先全部归还");
         borrowRecordMapper.deleteById(id);
         return R.ok();
     }

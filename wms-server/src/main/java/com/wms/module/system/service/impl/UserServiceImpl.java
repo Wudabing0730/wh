@@ -82,7 +82,14 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Map<String, Object> switchRole(Long roleId) {
+    public Map<String, Object> switchRole(Long userId, Long roleId) {
+        List<UserRole> userRoles = userRoleMapper.selectList(
+                new LambdaQueryWrapper<UserRole>().eq(UserRole::getUserId, userId));
+        boolean hasRole = userRoles.stream().anyMatch(ur -> ur.getRoleId().equals(roleId));
+        if (!hasRole) {
+            throw new RuntimeException("当前用户没有该角色");
+        }
+
         Role role = roleMapper.selectById(roleId);
         if (role == null || role.getStatus() == 0) {
             throw new RuntimeException("Role not found or disabled");

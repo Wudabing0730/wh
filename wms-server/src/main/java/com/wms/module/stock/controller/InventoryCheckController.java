@@ -61,6 +61,7 @@ public class InventoryCheckController {
                 new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, check.getProductId()));
         if (stock != null) {
             stock.setQuantity(check.getActualQuantity());
+            stock.setLastUpdateTime(java.time.LocalDateTime.now());
             stockMapper.updateById(stock);
         }
 

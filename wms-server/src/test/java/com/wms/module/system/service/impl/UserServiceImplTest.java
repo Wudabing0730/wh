@@ -3,6 +3,7 @@ package com.wms.module.system.service.impl;
 import com.wms.module.system.entity.Permission;
 import com.wms.module.system.entity.Role;
 import com.wms.module.system.entity.RolePermission;
+import com.wms.module.system.entity.UserRole;
 import com.wms.module.system.mapper.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,12 +39,22 @@ class UserServiceImplTest {
     @InjectMocks
     private UserServiceImpl userService;
 
+    private static final Long USER_ID = 1L;
+
+    private void mockUserHasRole(Long roleId) {
+        UserRole ur = new UserRole();
+        ur.setUserId(USER_ID);
+        ur.setRoleId(roleId);
+        when(userRoleMapper.selectList(any())).thenReturn(List.of(ur));
+    }
+
     @BeforeEach
     void setUp() {
     }
 
     @Test
     void switchRole_shouldReturnRoleNameAndMenus_whenRoleExists() {
+        mockUserHasRole(2L);
         Role role = new Role();
         role.setRoleId(2L);
         role.setRoleName("仓库管理员");
@@ -67,7 +78,7 @@ class UserServiceImplTest {
 
         when(permissionMapper.selectList(any())).thenReturn(List.of(p1, p2));
 
-        Map<String, Object> result = userService.switchRole(2L);
+        Map<String, Object> result = userService.switchRole(USER_ID, 2L);
 
         assertNotNull(result);
         assertEquals("仓库管理员", result.get("roleName"));
@@ -80,7 +91,16 @@ class UserServiceImplTest {
     }
 
     @Test
+    void switchRole_shouldThrowException_whenUserDoesNotHaveRole() {
+        when(userRoleMapper.selectList(any())).thenReturn(List.of());
+
+        Exception ex = assertThrows(RuntimeException.class, () -> userService.switchRole(USER_ID, 2L));
+        assertTrue(ex.getMessage().contains("没有该角色"));
+    }
+
+    @Test
     void switchRole_shouldReturnEmptyMenus_whenRoleHasNoPermissions() {
+        mockUserHasRole(5L);
         Role role = new Role();
         role.setRoleId(5L);
         role.setRoleName("借用人员");
@@ -89,7 +109,7 @@ class UserServiceImplTest {
         when(roleMapper.selectById(5L)).thenReturn(role);
         when(rolePermissionMapper.selectList(any())).thenReturn(List.of());
 
-        Map<String, Object> result = userService.switchRole(5L);
+        Map<String, Object> result = userService.switchRole(USER_ID, 5L);
 
         assertNotNull(result);
         assertEquals("借用人员", result.get("roleName"));
@@ -101,14 +121,16 @@ class UserServiceImplTest {
 
     @Test
     void switchRole_shouldThrowException_whenRoleNotFound() {
+        mockUserHasRole(999L);
         when(roleMapper.selectById(999L)).thenReturn(null);
 
-        Exception ex = assertThrows(RuntimeException.class, () -> userService.switchRole(999L));
+        Exception ex = assertThrows(RuntimeException.class, () -> userService.switchRole(USER_ID, 999L));
         assertTrue(ex.getMessage().contains("not found"));
     }
 
     @Test
     void switchRole_shouldThrowException_whenRoleDisabled() {
+        mockUserHasRole(3L);
         Role role = new Role();
         role.setRoleId(3L);
         role.setRoleName("采购人员");
@@ -116,12 +138,13 @@ class UserServiceImplTest {
 
         when(roleMapper.selectById(3L)).thenReturn(role);
 
-        Exception ex = assertThrows(RuntimeException.class, () -> userService.switchRole(3L));
+        Exception ex = assertThrows(RuntimeException.class, () -> userService.switchRole(USER_ID, 3L));
         assertTrue(ex.getMessage().contains("disabled"));
     }
 
     @Test
     void switchRole_shouldFilterMenuOnlyPermissions() {
+        mockUserHasRole(1L);
         Role role = new Role();
         role.setRoleId(1L);
         role.setRoleName("系统管理员");
@@ -135,11 +158,9 @@ class UserServiceImplTest {
 
         when(rolePermissionMapper.selectList(any())).thenReturn(List.of(rp));
 
-        // permissionMapper should only return "menu" type permissions
-        // This test verifies the query filters properly
         when(permissionMapper.selectList(any())).thenReturn(List.of());
 
-        Map<String, Object> result = userService.switchRole(1L);
+        Map<String, Object> result = userService.switchRole(USER_ID, 1L);
 
         assertNotNull(result);
         @SuppressWarnings("unchecked")

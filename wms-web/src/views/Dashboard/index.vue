@@ -64,7 +64,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import * as echarts from 'echarts'
 import { dashboardOverview, dashboardCharts } from '@/api/dashboard'
-import { productList } from '@/api/base'
+import { productAll } from '@/api/base'
 
 const overview = ref({})
 const chart1Ref = ref(null)
@@ -74,10 +74,10 @@ let products = []
 
 onMounted(async () => {
   const [ovRes, chRes, prodRes] = await Promise.all([
-    dashboardOverview(), dashboardCharts(), productList({ page: 1, size: 100 })
+    dashboardOverview(), dashboardCharts(), productAll()
   ])
   overview.value = ovRes.data
-  products = prodRes.data.records
+  products = prodRes.data
 
   if (chart1Ref.value) {
     chart1 = echarts.init(chart1Ref.value)
