@@ -32,8 +32,7 @@ const routes = [
       },
       {
         path: 'system/permission',
-        redirect: '/system/role',
-        meta: { title: '权限分配', menu: true, perm: 'sys:role:list' }
+        redirect: '/system/role'
       },
       {
         path: 'base/category',
