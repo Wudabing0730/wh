@@ -17,3 +17,5 @@ export function userRoles(userId) { return request.get(`/system/user/roles/${use
 export function userSetRoles(userId, roleIds) { return request.post(`/system/user/roles/${userId}`, roleIds) }
 
 export function permissionList() { return request.get('/system/permission/list') }
+
+export function switchRole(roleId) { return request.post('/system/auth/switch-role', { roleId }) }

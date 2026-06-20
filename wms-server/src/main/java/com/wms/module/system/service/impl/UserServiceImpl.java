@@ -80,4 +80,32 @@ public class UserServiceImpl implements UserService {
         result.put("menus", menus);
         return result;
     }
+
+    @Override
+    public Map<String, Object> switchRole(Long roleId) {
+        Role role = roleMapper.selectById(roleId);
+        if (role == null || role.getStatus() == 0) {
+            throw new RuntimeException("Role not found or disabled");
+        }
+
+        List<RolePermission> rolePermissions = rolePermissionMapper.selectList(
+                new LambdaQueryWrapper<RolePermission>().eq(RolePermission::getRoleId, roleId));
+        List<Long> permIds = rolePermissions.stream()
+                .map(RolePermission::getPermissionId).distinct().collect(Collectors.toList());
+
+        List<String> menus = new ArrayList<>();
+        if (!permIds.isEmpty()) {
+            List<Permission> permissions = permissionMapper.selectList(
+                    new LambdaQueryWrapper<Permission>()
+                            .in(Permission::getPermissionId, permIds)
+                            .eq(Permission::getResourceType, "menu")
+                            .eq(Permission::getStatus, 1));
+            menus = permissions.stream().map(Permission::getPermissionCode).collect(Collectors.toList());
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("roleName", role.getRoleName());
+        result.put("menus", menus);
+        return result;
+    }
 }

@@ -20,11 +20,30 @@
       </el-menu>
     </el-aside>
     <el-container>
+      <div v-if="userStore.isRoleSwitched" class="role-switch-alert">
+        <span>您正在以「{{ userStore.currentRole }}」角色查看系统</span>
+        <el-button type="primary" text size="small" @click="restoreRole">恢复默认</el-button>
+      </div>
       <el-header class="header">
         <div class="header-left">
           <span class="title-sm">WMS 仓库管理系统</span>
         </div>
         <div class="header-right">
+          <el-select
+            v-model="selectedRoleId"
+            placeholder="切换角色"
+            size="small"
+            style="width: 140px"
+            clearable
+            @change="handleRoleSwitch"
+          >
+            <el-option
+              v-for="role in roleOptions"
+              :key="role.roleId"
+              :label="role.roleName"
+              :value="role.roleId"
+            />
+          </el-select>
           <span class="user-info" v-if="userStore.user">
             <el-icon><User /></el-icon>
             {{ userStore.user.realName || userStore.user.username }}
@@ -43,9 +62,10 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { roleList, switchRole as switchRoleApi } from '@/api/system'
 
 const route = useRoute()
 const router = useRouter()
@@ -67,6 +87,43 @@ const menuItems = computed(() => {
       icon: 'Menu'
     }))
 })
+
+const roleOptions = ref([])
+const selectedRoleId = ref(null)
+
+onMounted(async () => {
+  try {
+    const res = await roleList()
+    roleOptions.value = res.data || []
+  } catch (e) {
+    // ignore
+  }
+})
+
+watch(() => userStore.isRoleSwitched, (val) => {
+  if (!val) {
+    selectedRoleId.value = null
+  }
+})
+
+const handleRoleSwitch = async (roleId) => {
+  if (!roleId) {
+    restoreRole()
+    return
+  }
+  try {
+    const res = await switchRoleApi(roleId)
+    const { roleName, menus } = res.data
+    userStore.switchRole(roleName, menus)
+  } catch (e) {
+    selectedRoleId.value = null
+  }
+}
+
+const restoreRole = () => {
+  userStore.restoreRole()
+  selectedRoleId.value = null
+}
 
 const logout = () => {
   userStore.logout()
@@ -114,5 +171,15 @@ const logout = () => {
 .title-sm {
   font-size: 14px;
   color: #666;
+}
+.role-switch-alert {
+  background: #fdf6ec;
+  border-bottom: 1px solid #faecd8;
+  color: #e6a23c;
+  padding: 6px 20px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 </style>

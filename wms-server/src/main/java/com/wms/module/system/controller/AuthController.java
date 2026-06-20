@@ -20,4 +20,10 @@ public class AuthController {
         String password = params.get("password");
         return R.ok(userService.login(username, password));
     }
+
+    @PostMapping("/switch-role")
+    public R<?> switchRole(@RequestBody Map<String, Long> params) {
+        Long roleId = params.get("roleId");
+        return R.ok(userService.switchRole(roleId));
+    }
 }
