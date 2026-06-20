@@ -1,0 +1,118 @@
+<template>
+  <el-container class="layout-container">
+    <el-aside width="220px" class="aside">
+      <div class="logo">
+        <el-icon size="20"><Box /></el-icon>
+        <span>仓库管理系统</span>
+      </div>
+      <el-menu
+        :default-active="activeMenu"
+        background-color="#304156"
+        text-color="#bfcbd9"
+        active-text-color="#409EFF"
+        router>
+        <template v-for="item in menuItems" :key="item.path">
+          <el-menu-item :index="item.path">
+            <el-icon><component :is="item.icon" /></el-icon>
+            <span>{{ item.title }}</span>
+          </el-menu-item>
+        </template>
+      </el-menu>
+    </el-aside>
+    <el-container>
+      <el-header class="header">
+        <div class="header-left">
+          <span class="title-sm">WMS 仓库管理系统</span>
+        </div>
+        <div class="header-right">
+          <span class="user-info" v-if="userStore.user">
+            <el-icon><User /></el-icon>
+            {{ userStore.user.realName || userStore.user.username }}
+            <template v-if="userStore.user.roles">
+              <el-tag v-for="r in userStore.user.roles" :key="r" size="small" type="info" style="margin-left: 4px">{{ r }}</el-tag>
+            </template>
+          </span>
+          <el-button type="danger" text @click="logout">退出登录</el-button>
+        </div>
+      </el-header>
+      <el-main>
+        <router-view />
+      </el-main>
+    </el-container>
+  </el-container>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
+
+const activeMenu = computed(() => route.path)
+
+const menuItems = computed(() => {
+  const menus = userStore.menus || []
+  return router.getRoutes()
+    .filter(r => r.meta.menu && r.path.startsWith('/'))
+    .filter(r => {
+      if (!r.meta.perm) return true
+      return menus.includes(r.meta.perm)
+    })
+    .map(r => ({
+      path: r.path,
+      title: r.meta.title,
+      icon: 'Menu'
+    }))
+})
+
+const logout = () => {
+  userStore.logout()
+  router.push('/login')
+}
+</script>
+
+<style scoped>
+.layout-container {
+  height: 100vh;
+}
+.aside {
+  background-color: #304156;
+  overflow-y: auto;
+}
+.logo {
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+  padding: 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.header {
+  background: #fff;
+  border-bottom: 1px solid #e6e6e6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.title-sm {
+  font-size: 14px;
+  color: #666;
+}
+</style>
