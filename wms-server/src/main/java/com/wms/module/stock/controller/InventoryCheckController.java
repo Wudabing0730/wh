@@ -40,7 +40,8 @@ public class InventoryCheckController {
                 new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, check.getProductId()));
         BigDecimal bookQty = stock != null ? stock.getQuantity() : BigDecimal.ZERO;
 
-        check.setCheckNo("CK" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")));
+        check.setCheckNo("CK" + java.time.LocalDateTime.now()
+                .format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")));
         check.setBookQuantity(bookQty);
         check.setDiffQuantity(check.getActualQuantity().subtract(bookQty));
         check.setCheckDate(LocalDate.now());
@@ -69,16 +70,22 @@ public class InventoryCheckController {
     }
 
     @PutMapping("/cancel/{id}")
+    @Transactional
     public R<?> cancel(@PathVariable Long id) {
         InventoryCheck check = checkMapper.selectById(id);
         if (check == null) return R.error("盘点记录不存在");
+        if (check.getStatus() != 0) return R.error("该盘点已处理或已取消");
         check.setStatus(2);
         checkMapper.updateById(check);
         return R.ok();
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public R<?> delete(@PathVariable Long id) {
+        InventoryCheck check = checkMapper.selectById(id);
+        if (check == null) return R.error("盘点记录不存在");
+        if (check.getStatus() == 0) return R.error("待处理的盘点不能删除，请先处理或取消");
         checkMapper.deleteById(id);
         return R.ok();
     }

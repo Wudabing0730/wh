@@ -74,9 +74,18 @@ public class BorrowRecordController {
             stockMapper.updateById(stock);
         }
 
-        record.setReturnQuantity(returnQty);
+        BigDecimal prevReturn = record.getReturnQuantity() != null ? record.getReturnQuantity() : BigDecimal.ZERO;
+        BigDecimal totalReturn = prevReturn.add(returnQty);
+        record.setReturnQuantity(totalReturn);
         record.setActualReturnDate(LocalDate.now());
-        record.setStatus(1);
+
+        BigDecimal borrowed = record.getQuantity();
+        if (totalReturn.compareTo(borrowed) >= 0) {
+            record.setReturnQuantity(borrowed);
+            record.setStatus(1);
+        } else {
+            record.setStatus(2);
+        }
         borrowRecordMapper.updateById(record);
         return R.ok();
     }
@@ -84,11 +93,15 @@ public class BorrowRecordController {
     @GetMapping("/unreturned")
     public R<?> unreturned() {
         return R.ok(borrowRecordMapper.selectList(
-                new LambdaQueryWrapper<BorrowRecord>().eq(BorrowRecord::getStatus, 0)));
+                new LambdaQueryWrapper<BorrowRecord>().in(BorrowRecord::getStatus, 0, 2)));
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public R<?> delete(@PathVariable Long id) {
+        BorrowRecord record = borrowRecordMapper.selectById(id);
+        if (record == null) return R.error("借出记录不存在");
+        if (record.getStatus() == 0) return R.error("借出中的记录不能删除，请先归还");
         borrowRecordMapper.deleteById(id);
         return R.ok();
     }

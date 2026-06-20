@@ -37,7 +37,8 @@ public class OutboundOrderController {
 
     @PostMapping
     public R<?> save(@RequestBody OutboundOrder order) {
-        order.setOrderNo("OUT" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")));
+        order.setOrderNo("OUT" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
+                + System.currentTimeMillis() % 1000);
         order.setStatus(0);
         order.setOrderTime(LocalDateTime.now());
         outboundOrderMapper.insert(order);
@@ -68,9 +69,11 @@ public class OutboundOrderController {
     }
 
     @PutMapping("/reject/{id}")
+    @Transactional
     public R<?> reject(@PathVariable Long id, @RequestParam Long operatorId) {
         OutboundOrder order = outboundOrderMapper.selectById(id);
         if (order == null) return R.error("出库单不存在");
+        if (order.getStatus() != 0) return R.error("该出库单已审核或已拒绝");
         order.setStatus(2);
         order.setConfirmOperatorId(operatorId);
         order.setConfirmTime(LocalDateTime.now());

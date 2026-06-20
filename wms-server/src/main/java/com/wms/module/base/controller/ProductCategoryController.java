@@ -39,7 +39,7 @@ public class ProductCategoryController {
                 .filter(c -> parentId == null ? c.getParentId() == null : parentId.equals(c.getParentId()))
                 .toList();
         for (ProductCategory c : children) {
-            List<ProductCategory> sub = buildTree(all, c.getCategoryId());
+            c.setChildren(buildTree(all, c.getCategoryId()));
         }
         return children;
     }

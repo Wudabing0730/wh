@@ -46,7 +46,8 @@ public class InboundOrderController {
 
     @PostMapping
     public R<?> save(@RequestBody InboundOrder order) {
-        order.setOrderNo("IN" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")));
+        order.setOrderNo("IN" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
+                + System.currentTimeMillis() % 1000);
         order.setStatus(0);
         order.setOrderTime(LocalDateTime.now());
         inboundOrderMapper.insert(order);
@@ -84,10 +85,14 @@ public class InboundOrderController {
     }
 
     @PutMapping("/reject/{id}")
+    @Transactional
     public R<?> reject(@PathVariable Long id, @RequestParam Long operatorId) {
         InboundOrder order = inboundOrderMapper.selectById(id);
         if (order == null) {
             return R.error("入库单不存在");
+        }
+        if (order.getStatus() != 0) {
+            return R.error("该入库单已审核或已拒绝");
         }
         order.setStatus(2);
         order.setConfirmOperatorId(operatorId);

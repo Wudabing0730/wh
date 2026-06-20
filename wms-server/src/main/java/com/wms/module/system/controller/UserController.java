@@ -9,6 +9,7 @@ import com.wms.module.system.entity.UserRole;
 import com.wms.module.system.mapper.UserMapper;
 import com.wms.module.system.mapper.UserRoleMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -59,7 +60,9 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public R<?> delete(@PathVariable Long id) {
+        userRoleMapper.delete(new LambdaQueryWrapper<UserRole>().eq(UserRole::getUserId, id));
         userMapper.deleteById(id);
         return R.ok();
     }
@@ -72,6 +75,7 @@ public class UserController {
     }
 
     @PostMapping("/roles/{userId}")
+    @Transactional
     public R<?> setUserRoles(@PathVariable Long userId, @RequestBody List<Long> roleIds) {
         userRoleMapper.delete(new LambdaQueryWrapper<UserRole>().eq(UserRole::getUserId, userId));
         for (Long roleId : roleIds) {

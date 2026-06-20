@@ -5,6 +5,7 @@ import com.wms.common.R;
 import com.wms.module.system.entity.*;
 import com.wms.module.system.mapper.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -44,7 +45,9 @@ public class RoleController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public R<?> delete(@PathVariable Long id) {
+        rolePermissionMapper.delete(new LambdaQueryWrapper<RolePermission>().eq(RolePermission::getRoleId, id));
         roleMapper.deleteById(id);
         return R.ok();
     }
@@ -57,6 +60,7 @@ public class RoleController {
     }
 
     @PostMapping("/permissions/{roleId}")
+    @Transactional
     public R<?> setRolePermissions(@PathVariable Long roleId, @RequestBody List<Long> permIds) {
         rolePermissionMapper.delete(new LambdaQueryWrapper<RolePermission>().eq(RolePermission::getRoleId, roleId));
         for (Long permId : permIds) {

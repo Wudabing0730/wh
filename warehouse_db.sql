@@ -1,4 +1,4 @@
--- ============================================================
+﻿-- ============================================================
 -- 仓库管理系统 数据库建表脚本
 -- 数据库：MySQL 8.0
 -- 字符集：utf8mb4
@@ -254,6 +254,9 @@ ALTER TABLE t_role_permission
   ADD CONSTRAINT fk_role_permission_role FOREIGN KEY (role_id) REFERENCES t_role(role_id),
   ADD CONSTRAINT fk_role_permission_permission FOREIGN KEY (permission_id) REFERENCES t_permission(permission_id);
 
+ALTER TABLE t_permission
+  ADD CONSTRAINT fk_permission_parent FOREIGN KEY (parent_id) REFERENCES t_permission(permission_id);
+
 ALTER TABLE t_operation_log
   ADD CONSTRAINT fk_operation_log_user FOREIGN KEY (user_id) REFERENCES t_user(user_id);
 
@@ -291,7 +294,7 @@ ALTER TABLE t_inventory_check
 -- ============================================================
 
 -- 角色初始数据
-INSERT INTO t_role (role_id, role_name, role_desc, status) VALUES
+INSERT IGNORE INTO t_role (role_id, role_name, role_desc, status) VALUES
 (1, '系统管理员', '拥有系统全部权限的管理角色', 1),
 (2, '仓库管理员', '负责仓库日常出入库及盘点管理', 1),
 (3, '采购人员',   '负责产品采购及入库操作', 1),
@@ -300,7 +303,7 @@ INSERT INTO t_role (role_id, role_name, role_desc, status) VALUES
 (6, '管理层',     '查看库存报表和统计数据', 1);
 
 -- 权限初始数据
-INSERT INTO t_permission (permission_id, permission_code, permission_name, resource_type, parent_id, status) VALUES
+INSERT IGNORE INTO t_permission (permission_id, permission_code, permission_name, resource_type, parent_id, status) VALUES
 -- 系统管理模块
 (101, 'sys:user:list',     '用户列表',     'menu',   NULL, 1),
 (102, 'sys:user:add',      '新增用户',     'button', 101,  1),
@@ -348,7 +351,7 @@ INSERT INTO t_permission (permission_id, permission_code, permission_name, resou
 (705, 'query:report',      '库存报表打印',   'menu',   NULL, 1);
 
 -- 角色-权限关联（系统管理员：全部权限）
-INSERT INTO t_role_permission (role_id, permission_id) VALUES
+INSERT IGNORE INTO t_role_permission (role_id, permission_id) VALUES
 (1, 101),(1, 102),(1, 103),(1, 104),(1, 105),(1, 106),(1, 107),(1, 108),(1, 109),
 (1, 201),(1, 202),(1, 203),(1, 204),(1, 205),(1, 206),(1, 207),(1, 208),
 (1, 301),(1, 302),(1, 303),(1, 304),
@@ -358,7 +361,7 @@ INSERT INTO t_role_permission (role_id, permission_id) VALUES
 (1, 701),(1, 702),(1, 703),(1, 704),(1, 705);
 
 -- 仓库管理员权限
-INSERT INTO t_role_permission (role_id, permission_id) VALUES
+INSERT IGNORE INTO t_role_permission (role_id, permission_id) VALUES
 (2, 201),(2, 202),(2, 203),(2, 205),(2, 206),(2, 207),(2, 208),
 (2, 301),(2, 302),(2, 303),(2, 304),
 (2, 401),(2, 402),(2, 403),(2, 404),
@@ -367,19 +370,19 @@ INSERT INTO t_role_permission (role_id, permission_id) VALUES
 (2, 701),(2, 702),(2, 703),(2, 704),(2, 705);
 
 -- 采购人员权限
-INSERT INTO t_role_permission (role_id, permission_id) VALUES
+INSERT IGNORE INTO t_role_permission (role_id, permission_id) VALUES
 (3, 201),(3, 301),(3, 302),(3, 303),(3, 304),(3, 701),(3, 704);
 
 -- 销售人员权限
-INSERT INTO t_role_permission (role_id, permission_id) VALUES
+INSERT IGNORE INTO t_role_permission (role_id, permission_id) VALUES
 (4, 201),(4, 401),(4, 402),(4, 403),(4, 404),(4, 702),(4, 704);
 
 -- 借用人员权限
-INSERT INTO t_role_permission (role_id, permission_id) VALUES
+INSERT IGNORE INTO t_role_permission (role_id, permission_id) VALUES
 (5, 501),(5, 502),(5, 503),(5, 504);
 
 -- 管理层权限（只读查询报表）
-INSERT INTO t_role_permission (role_id, permission_id) VALUES
+INSERT IGNORE INTO t_role_permission (role_id, permission_id) VALUES
 (6, 701),(6, 702),(6, 703),(6, 704),(6, 705),(6, 604);
 
 -- 角色对应账号（密码统一为 admin123，SHA-256 哈希一致）
@@ -401,7 +404,7 @@ INSERT IGNORE INTO t_user_role (user_id, role_id) VALUES
 (6, 6);
 
 -- 产品类别初始数据
-INSERT INTO t_product_category (category_id, category_name, parent_id, sort_order, status) VALUES
+INSERT IGNORE INTO t_product_category (category_id, category_name, parent_id, sort_order, status) VALUES
 (1, '电子元器件', NULL, 1, 1),
 (2, '机械零部件', NULL, 2, 1),
 (3, '办公用品',   NULL, 3, 1),
@@ -413,7 +416,7 @@ INSERT INTO t_product_category (category_id, category_name, parent_id, sort_orde
 (9, '墨盒',       3,   2, 1);
 
 -- 库位初始数据
-INSERT INTO t_warehouse_location (location_id, location_code, location_name, zone, status) VALUES
+INSERT IGNORE INTO t_warehouse_location (location_id, location_code, location_name, zone, status) VALUES
 (1, 'A-01-01', 'A区1排1层', 'A区', 1),
 (2, 'A-01-02', 'A区1排2层', 'A区', 1),
 (3, 'A-02-01', 'A区2排1层', 'A区', 1),

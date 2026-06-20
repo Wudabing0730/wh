@@ -19,7 +19,11 @@ public class StockController {
     public R<?> list(@RequestParam(defaultValue = "1") int page,
                      @RequestParam(defaultValue = "10") int size,
                      @RequestParam(required = false) String keyword) {
-        Page<Stock> p = new Page<>(page, size);
-        return R.ok(stockMapper.selectPage(p, null));
+        LambdaQueryWrapper<Stock> wrapper = new LambdaQueryWrapper<>();
+        if (keyword != null && !keyword.isEmpty()) {
+            wrapper.eq(Stock::getProductId, keyword).or()
+                   .eq(Stock::getStockId, keyword);
+        }
+        return R.ok(stockMapper.selectPage(new Page<>(page, size), wrapper));
     }
 }
