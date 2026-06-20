@@ -22,8 +22,12 @@ public class AuthController {
     }
 
     @PostMapping("/switch-role")
-    public R<?> switchRole(@RequestBody Map<String, Long> params) {
-        Long roleId = params.get("roleId");
+    public R<?> switchRole(@RequestBody Map<String, Object> params) {
+        Object roleIdObj = params.get("roleId");
+        if (roleIdObj == null) {
+            throw new RuntimeException("roleId is required");
+        }
+        Long roleId = Long.valueOf(roleIdObj.toString());
         return R.ok(userService.switchRole(roleId));
     }
 }

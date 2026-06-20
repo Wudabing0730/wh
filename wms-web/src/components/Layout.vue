@@ -34,7 +34,6 @@
             placeholder="切换角色"
             size="small"
             style="width: 140px"
-            clearable
             @change="handleRoleSwitch"
           >
             <el-option
@@ -66,6 +65,7 @@ import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { roleList, switchRole as switchRoleApi } from '@/api/system'
+import { ElMessage } from 'element-plus'
 
 const route = useRoute()
 const router = useRouter()
@@ -98,11 +98,18 @@ onMounted(async () => {
   } catch (e) {
     // ignore
   }
+  if (userStore.isRoleSwitched) {
+    const saved = sessionStorage.getItem('selectedRoleId')
+    if (saved) {
+      selectedRoleId.value = Number(saved)
+    }
+  }
 })
 
 watch(() => userStore.isRoleSwitched, (val) => {
   if (!val) {
     selectedRoleId.value = null
+    sessionStorage.removeItem('selectedRoleId')
   }
 })
 
@@ -115,18 +122,29 @@ const handleRoleSwitch = async (roleId) => {
     const res = await switchRoleApi(roleId)
     const { roleName, menus } = res.data
     userStore.switchRole(roleName, menus)
+    selectedRoleId.value = roleId
+    sessionStorage.setItem('selectedRoleId', String(roleId))
+    ElMessage.success(`已切换到「${roleName}」角色`)
   } catch (e) {
+    ElMessage.error('角色切换失败: ' + (e.response?.data?.msg || e.message || '未知错误'))
     selectedRoleId.value = null
+    sessionStorage.removeItem('selectedRoleId')
   }
 }
 
 const restoreRole = () => {
+  const prevRole = userStore.currentRole
   userStore.restoreRole()
   selectedRoleId.value = null
+  sessionStorage.removeItem('selectedRoleId')
+  if (prevRole) {
+    ElMessage.info(`已恢复默认角色`)
+  }
 }
 
 const logout = () => {
   userStore.logout()
+  sessionStorage.removeItem('selectedRoleId')
   router.push('/login')
 }
 </script>
