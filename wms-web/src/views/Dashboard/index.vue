@@ -4,26 +4,41 @@
     <el-row :gutter="16" class="stats-row">
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
-          <div class="stat-value">{{ overview.totalProducts || 0 }}</div>
-          <div class="stat-label">产品种类</div>
+          <div class="stat-value primary">{{ overview.totalProducts || 0 }}</div>
+          <div class="stat-label">在库品类数</div>
         </el-card>
       </el-col>
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
-          <div class="stat-value">{{ overview.totalQuantity || 0 }}</div>
-          <div class="stat-label">库存总量</div>
+          <div class="stat-value">{{ fmtQuantity(overview.totalQuantity) }}</div>
+          <div class="stat-label">库存总件数</div>
         </el-card>
       </el-col>
       <el-col :span="6">
-        <el-card shadow="hover" class="stat-card warning">
+        <el-card shadow="hover" class="stat-card warning" @click="$router.push('/inbound/order')">
           <div class="stat-value">{{ overview.pendingInbound || 0 }}</div>
           <div class="stat-label">待审核入库</div>
         </el-card>
       </el-col>
       <el-col :span="6">
-        <el-card shadow="hover" class="stat-card danger">
+        <el-card shadow="hover" class="stat-card danger" @click="$router.push('/outbound/order')">
           <div class="stat-value">{{ overview.pendingOutbound || 0 }}</div>
           <div class="stat-label">待审核出库</div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <el-row :gutter="16" style="margin-top: 16px">
+      <el-col :span="6">
+        <el-card shadow="hover" class="stat-card info">
+          <div class="stat-value">{{ overview.lowStockCount || 0 }}</div>
+          <div class="stat-label">低于安全库存</div>
+        </el-card>
+      </el-col>
+      <el-col :span="6">
+        <el-card shadow="hover" class="stat-card" @click="$router.push('/stock/check')">
+          <div class="stat-value">{{ overview.pendingCheck || 0 }}</div>
+          <div class="stat-label">待处理盘点</div>
         </el-card>
       </el-col>
     </el-row>
@@ -108,6 +123,13 @@ const getProductName = (id) => {
   return p ? p.productName : '未知'
 }
 
+const fmtQuantity = (val) => {
+  if (val == null) return '0'
+  const n = Number(val)
+  if (n >= 10000) return (n / 10000).toFixed(1) + '万'
+  return n.toLocaleString()
+}
+
 const handleResize = () => { chart1?.resize(); chart2?.resize() }
 </script>
 
@@ -115,9 +137,12 @@ const handleResize = () => { chart1?.resize(); chart2?.resize() }
 .dashboard { padding: 0; }
 .dashboard h2 { margin-bottom: 16px; }
 .stats-row { margin-bottom: 0; }
-.stat-card { text-align: center; }
+.stat-card { text-align: center; cursor: default; }
 .stat-card.warning { background: #fdf6ec; }
 .stat-card.danger { background: #fef0f0; }
+.stat-card.info { background: #f4f4f5; }
+.stat-card .el-card__body { padding: 16px; }
 .stat-value { font-size: 32px; font-weight: bold; color: #303133; }
-.stat-label { font-size: 14px; color: #909399; margin-top: 8px; }
+.stat-value.primary { color: #409EFF; }
+.stat-label { font-size: 13px; color: #909399; margin-top: 6px; }
 </style>
