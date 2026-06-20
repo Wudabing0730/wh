@@ -118,8 +118,9 @@ const selectedRoleId = ref(null)
 onMounted(async () => {
   try {
     const res = await roleList()
-    roleOptions.value = (res.data || [])
-      .filter(r => userStore.user?.roles?.includes(r.roleName))
+    const isAdmin = userStore.user?.roles?.includes('系统管理员')
+    roleOptions.value = isAdmin ? (res.data || [])
+      : (res.data || []).filter(r => userStore.user?.roles?.includes(r.roleName))
   } catch (e) {
     // ignore
   }
