@@ -383,7 +383,8 @@ INSERT INTO t_role_permission (role_id, permission_id) VALUES
 (6, 701),(6, 702),(6, 703),(6, 704),(6, 705),(6, 604);
 
 -- 角色对应账号（密码统一为 admin123，SHA-256 哈希一致）
-INSERT INTO t_user (user_id, username, password, real_name, phone, email, salt, status) VALUES
+-- 使用 INSERT IGNORE 确保可重复执行
+INSERT IGNORE INTO t_user (user_id, username, password, real_name, phone, email, salt, status) VALUES
 (1, 'admin', '5b1338a48d6836990653a949b70e1722dcbff38d05f2e7c20f208006c29d76d0', '系统管理员', '13800000001', 'admin@warehouse.com', 'default_salt_2026', 1),
 (2, 'warehouse', '5b1338a48d6836990653a949b70e1722dcbff38d05f2e7c20f208006c29d76d0', '仓库管理员', '13800000002', 'warehouse@warehouse.com', 'default_salt_2026', 1),
 (3, 'purchaser', '5b1338a48d6836990653a949b70e1722dcbff38d05f2e7c20f208006c29d76d0', '采购人员', '13800000003', 'purchaser@warehouse.com', 'default_salt_2026', 1),
@@ -391,7 +392,7 @@ INSERT INTO t_user (user_id, username, password, real_name, phone, email, salt, 
 (5, 'borrower', '5b1338a48d6836990653a949b70e1722dcbff38d05f2e7c20f208006c29d76d0', '借用人员', '13800000005', 'borrower@warehouse.com', 'default_salt_2026', 1),
 (6, 'manager', '5b1338a48d6836990653a949b70e1722dcbff38d05f2e7c20f208006c29d76d0', '管理层', '13800000006', 'manager@warehouse.com', 'default_salt_2026', 1);
 
-INSERT INTO t_user_role (user_id, role_id) VALUES
+INSERT IGNORE INTO t_user_role (user_id, role_id) VALUES
 (1, 1),
 (2, 2),
 (3, 3),

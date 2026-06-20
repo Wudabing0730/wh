@@ -94,7 +94,9 @@ const selectedRoleId = ref(null)
 onMounted(async () => {
   try {
     const res = await roleList()
-    roleOptions.value = res.data || []
+    if (res.code === 200) {
+      roleOptions.value = res.data || []
+    }
   } catch (e) {
     // ignore
   }
@@ -120,11 +122,17 @@ const handleRoleSwitch = async (roleId) => {
   }
   try {
     const res = await switchRoleApi(roleId)
-    const { roleName, menus } = res.data
-    userStore.switchRole(roleName, menus)
-    selectedRoleId.value = roleId
-    sessionStorage.setItem('selectedRoleId', String(roleId))
-    ElMessage.success(`已切换到「${roleName}」角色`)
+    if (res.code === 200 && res.data) {
+      const { roleName, menus } = res.data
+      userStore.switchRole(roleName, menus)
+      selectedRoleId.value = roleId
+      sessionStorage.setItem('selectedRoleId', String(roleId))
+      ElMessage.success(`已切换到「${roleName}」角色`)
+    } else {
+      ElMessage.error(res.msg || '角色切换失败')
+      selectedRoleId.value = null
+      sessionStorage.removeItem('selectedRoleId')
+    }
   } catch (e) {
     ElMessage.error('角色切换失败: ' + (e.response?.data?.msg || e.message || '未知错误'))
     selectedRoleId.value = null
