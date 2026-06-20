@@ -30,6 +30,7 @@
         </div>
         <div class="header-right">
           <el-select
+            v-if="userStore.user?.roles?.includes('系统管理员')"
             v-model="selectedRoleId"
             placeholder="切换角色"
             size="small"
