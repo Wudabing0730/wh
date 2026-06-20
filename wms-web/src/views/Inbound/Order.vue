@@ -166,8 +166,8 @@ const statusText = (s) => s === 1 ? '已审核' : s === 2 ? '已拒绝' : '待�
 </script>
 
 <style scoped>
-.page { padding: 0; }
 .card-header { display: flex; justify-content: space-between; align-items: center; }
-.search-bar { margin-bottom: 16px; display: flex; gap: 8px; }
+.card-header span { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.search-bar { margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
 .pagination { margin-top: 16px; display: flex; justify-content: flex-end; }
 </style>

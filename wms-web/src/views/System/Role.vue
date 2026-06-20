@@ -164,9 +164,9 @@ const handleSavePerms = async () => {
 </script>
 
 <style scoped>
-.page { padding: 0; }
 .card-header { display: flex; justify-content: space-between; align-items: center; }
-.perm-tip { color: #909399; font-size: 13px; margin-bottom: 12px; }
+.card-header span { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.perm-tip { color: var(--text-muted); font-size: 13px; margin-bottom: 12px; }
 .tree-node { display: flex; align-items: center; gap: 8px; flex: 1; }
 .type-tag { flex-shrink: 0; }
 </style>

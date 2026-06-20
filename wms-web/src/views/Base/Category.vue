@@ -101,6 +101,6 @@ const handleDelete = async (id) => {
 </script>
 
 <style scoped>
-.page { padding: 0; }
 .card-header { display: flex; justify-content: space-between; align-items: center; }
+.card-header span { font-size: 15px; font-weight: 600; color: var(--text-primary); }
 </style>

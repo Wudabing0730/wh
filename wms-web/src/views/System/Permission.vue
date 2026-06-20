@@ -27,6 +27,5 @@ onMounted(async () => { const res = await permissionList(); tableData.value = re
 </script>
 
 <style scoped>
-.page { padding: 0; }
-.tip { color: #999; margin-bottom: 16px; }
+.tip { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; }
 </style>
