@@ -2,9 +2,7 @@ package com.wms.generator;
 
 import com.baomidou.mybatisplus.generator.FastAutoGenerator;
 import com.baomidou.mybatisplus.generator.config.OutputFile;
-import com.baomidou.mybatisplus.generator.config.rules.DbColumnType;
 
-import java.sql.Types;
 import java.util.Collections;
 
 public class CodeGenerator {
@@ -17,13 +15,6 @@ public class CodeGenerator {
                         .outputDir(System.getProperty("user.dir") + "/src/main/java")
                         .commentDate("yyyy-MM-dd")
                         .disableOpenDir())
-                .dataSourceConfig(builder -> builder
-                        .typeConvertHandler((globalConfig, typeRegistry, metaInfo) -> {
-                            if (metaInfo.getJdbcType().getTYPE_CODE() == Types.TINYINT) {
-                                return DbColumnType.INTEGER;
-                            }
-                            return typeRegistry.getColumnType(metaInfo);
-                        }))
                 .packageConfig(builder -> {
                     builder.parent("com.wms.module")
                             .entity("entity")

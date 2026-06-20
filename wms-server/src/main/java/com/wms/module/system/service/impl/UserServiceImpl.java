@@ -1,39 +1,48 @@
 package com.wms.module.system.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.wms.common.PasswordUtil;
 import com.wms.module.system.entity.*;
 import com.wms.module.system.mapper.*;
 import com.wms.module.system.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
+public class UserServiceImpl implements UserService {
 
-    @Autowired
-    private UserRoleMapper userRoleMapper;
-    @Autowired
-    private RolePermissionMapper rolePermissionMapper;
-    @Autowired
-    private PermissionMapper permissionMapper;
-    @Autowired
-    private RoleMapper roleMapper;
+    private final UserMapper userMapper;
+    private final UserRoleMapper userRoleMapper;
+    private final RolePermissionMapper rolePermissionMapper;
+    private final PermissionMapper permissionMapper;
+    private final RoleMapper roleMapper;
+
+    public UserServiceImpl(UserMapper userMapper, UserRoleMapper userRoleMapper,
+                          RolePermissionMapper rolePermissionMapper,
+                          PermissionMapper permissionMapper, RoleMapper roleMapper) {
+        this.userMapper = userMapper;
+        this.userRoleMapper = userRoleMapper;
+        this.rolePermissionMapper = rolePermissionMapper;
+        this.permissionMapper = permissionMapper;
+        this.roleMapper = roleMapper;
+    }
 
     @Override
     public Map<String, Object> login(String username, String password) {
-        User user = getOne(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
-        if (user == null || user.getStatus() == 0) {
-            throw new RuntimeException("用户名或密码错误");
+        User user = userMapper.selectOne(
+                new LambdaQueryWrapper<User>().eq(User::getUsername, username));
+        if (user == null) {
+            throw new RuntimeException("User not found: " + username);
+        }
+        if (user.getStatus() == 0) {
+            throw new RuntimeException("Account disabled");
         }
 
         String encrypted = PasswordUtil.encrypt(password, user.getSalt());
         if (!encrypted.equals(user.getPassword())) {
-            throw new RuntimeException("用户名或密码错误");
+            throw new RuntimeException("Invalid password");
         }
 
         List<UserRole> userRoles = userRoleMapper.selectList(

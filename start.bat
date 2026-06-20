@@ -12,10 +12,9 @@ set "BACKEND_DIR=%PROJECT_DIR%wms-server"
 set "FRONTEND_DIR=%PROJECT_DIR%wms-web"
 
 echo [1/3] Checking MySQL connection...
-"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p123456 -e "SELECT 1" >nul 2>&1
-if %ERRORLEVEL% NEQ 0 (
+mysql -u root -p123456 -e "SELECT 1" >nul 2>nul
+if errorlevel 1 (
     echo [WARN] MySQL not running or unreachable. Please start MySQL first.
-    echo        If MySQL path differs, edit this script.
     pause
     exit /b 1
 )
@@ -23,19 +22,19 @@ echo [OK] MySQL connected.
 echo.
 
 echo [2/3] Starting backend (Spring Boot, port 8080)...
-start "WMS-Backend" cmd /c "cd /d "%BACKEND_DIR%" && title WMS-Backend && mvn spring-boot:run"
+start "WMS-Backend" cmd /c "cd /d "%BACKEND_DIR%" && title WMS-Backend && mvn spring-boot:run -DskipTests"
 echo [OK] Backend starting, waiting for compilation...
 
 echo        Waiting for backend on port 8080...
-set "RETRY=0"
-:wait_backend
+set "TRY=0"
+:waitb
 ping -n 3 127.0.0.1 >nul
-netstat -ano | findstr ":8080.*LISTENING" >nul
-if %ERRORLEVEL% EQU 0 goto backend_ok
-set /a RETRY+=1
-if %RETRY% LSS 20 goto wait_backend
+netstat -ano 2>nul | find ":8080" | find "LISTENING" >nul
+if not errorlevel 1 goto backend_ok
+set /a TRY+=1
+if %TRY% LSS 20 goto waitb
 
-echo [WARN] Backend startup timeout, please check manually.
+echo [WARN] Backend startup timeout. Please check manually.
 goto start_frontend
 
 :backend_ok
@@ -49,13 +48,13 @@ echo [OK] Frontend starting...
 echo.
 
 echo        Waiting for frontend on port 3000...
-set "RETRY=0"
-:wait_frontend
+set "TRY=0"
+:waitf
 ping -n 2 127.0.0.1 >nul
-netstat -ano | findstr ":3000.*LISTENING" >nul
-if %ERRORLEVEL% EQU 0 goto frontend_ok
-set /a RETRY+=1
-if %RETRY% LSS 15 goto wait_frontend
+netstat -ano 2>nul | find ":3000" | find "LISTENING" >nul
+if not errorlevel 1 goto frontend_ok
+set /a TRY+=1
+if %TRY% LSS 15 goto waitf
 
 echo [WARN] Frontend startup timeout. Please open http://localhost:3000 manually.
 goto done
