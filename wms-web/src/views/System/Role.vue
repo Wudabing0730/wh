@@ -46,14 +46,25 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="permDialogVisible" title="分配权限" width="600px">
+    <el-dialog v-model="permDialogVisible" title="分配权限" width="700px">
+      <div class="perm-tip">勾选菜单自动选中其下所有按钮权限，也可单独勾选按钮权限授权。</div>
       <el-tree
         ref="permTreeRef"
         :data="permTree"
         show-checkbox
         node-key="permissionId"
-        :props="{ label: 'permissionName', children: 'children' }"
-        :default-checked-keys="checkedPermIds" />
+        :default-expanded-keys="expandedPermKeys"
+        :default-checked-keys="checkedPermIds"
+        empty-text="加载中...">
+        <template #default="{ data }">
+          <span class="tree-node">
+            <span>{{ data.permissionName }}</span>
+            <el-tag size="small" :type="data.resourceType === 'menu' ? '' : 'info'" class="type-tag" disable-transitions>
+              {{ data.resourceType === 'menu' ? '菜单' : '按钮' }}
+            </el-tag>
+          </span>
+        </template>
+      </el-tree>
       <template #footer>
         <el-button @click="permDialogVisible = false">取消</el-button>
         <el-button type="primary" @click="handleSavePerms">确定</el-button>
@@ -75,6 +86,7 @@ const currentRoleId = ref(null)
 const permDialogVisible = ref(false)
 const permTree = ref([])
 const checkedPermIds = ref([])
+const expandedPermKeys = ref([])
 const permTreeRef = ref(null)
 
 onMounted(() => { loadData() })
@@ -119,14 +131,14 @@ const openPermDialog = async (row) => {
   currentRoleId.value = row.roleId
   const [permRes, rolePermRes] = await Promise.all([permissionList(), rolePermissions(row.roleId)])
   const allPerms = permRes.data
-  const menuPerms = allPerms.filter(p => p.resourceType === 'menu')
   const buildTree = (items, parentId) => {
     return items
       .filter(i => !parentId ? !i.parentId : i.parentId === parentId)
       .map(i => ({ ...i, children: buildTree(items, i.permissionId) }))
   }
-  permTree.value = buildTree(menuPerms, null)
+  permTree.value = buildTree(allPerms, null)
   checkedPermIds.value = rolePermRes.data
+  expandedPermKeys.value = allPerms.filter(p => p.resourceType === 'menu').map(p => p.permissionId)
   permDialogVisible.value = true
 }
 
@@ -142,4 +154,7 @@ const handleSavePerms = async () => {
 <style scoped>
 .page { padding: 0; }
 .card-header { display: flex; justify-content: space-between; align-items: center; }
+.perm-tip { color: #909399; font-size: 13px; margin-bottom: 12px; }
+.tree-node { display: flex; align-items: center; gap: 8px; flex: 1; }
+.type-tag { flex-shrink: 0; }
 </style>

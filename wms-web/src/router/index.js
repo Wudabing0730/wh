@@ -32,9 +32,8 @@ const routes = [
       },
       {
         path: 'system/permission',
-        name: 'SystemPermission',
-        component: () => import('@/views/System/Permission.vue'),
-        meta: { title: '权限分配', menu: true, perm: 'sys:user:list' }
+        redirect: '/system/role',
+        meta: { title: '权限分配', menu: true, perm: 'sys:role:list' }
       },
       {
         path: 'base/category',
