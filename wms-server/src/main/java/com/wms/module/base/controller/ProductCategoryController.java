@@ -26,7 +26,7 @@ public class ProductCategoryController {
         List<ProductCategory> list = categoryMapper.selectList(
                 new LambdaQueryWrapper<ProductCategory>()
                         .eq(ProductCategory::getStatus, 1)
-                        .orderByAsc(ProductCategory::getSortOrder));
+                        .orderByAsc(ProductCategory::getCategoryId));
         return R.ok(list);
     }
 
@@ -35,7 +35,7 @@ public class ProductCategoryController {
         List<ProductCategory> all = categoryMapper.selectList(
                 new LambdaQueryWrapper<ProductCategory>()
                         .eq(ProductCategory::getStatus, 1)
-                        .orderByAsc(ProductCategory::getSortOrder));
+                        .orderByAsc(ProductCategory::getCategoryId));
         return R.ok(buildTree(all, null));
     }
 

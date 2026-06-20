@@ -67,7 +67,7 @@
 
     <el-dialog v-model="roleDialogVisible" title="分配角色" width="400px">
       <el-checkbox-group v-model="selectedRoleIds">
-        <el-checkbox v-for="r in roleList" :key="r.roleId" :value="r.roleId">{{ r.roleName }}</el-checkbox>
+        <el-checkbox v-for="r in roleListData" :key="r.roleId" :value="r.roleId">{{ r.roleName }}</el-checkbox>
       </el-checkbox-group>
       <template #footer>
         <el-button @click="roleDialogVisible = false">取消</el-button>

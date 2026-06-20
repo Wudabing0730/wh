@@ -100,6 +100,15 @@ const menuItems = computed(() => {
       title: r.meta.title,
       icon: menuIconMap[r.path] || 'Menu'
     }))
+    .sort((a, b) => {
+      const order = ['/dashboard', '/inbound/order', '/outbound/order',
+        '/stock/current', '/stock/borrow', '/stock/check',
+        '/base/category', '/base/product', '/base/location',
+        '/system/user', '/system/role']
+      const ia = order.indexOf(a.path)
+      const ib = order.indexOf(b.path)
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+    })
 })
 
 const roleOptions = ref([])
