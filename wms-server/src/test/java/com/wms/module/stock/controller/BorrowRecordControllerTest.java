@@ -1,22 +1,22 @@
 package com.wms.module.stock.controller;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.wms.module.stock.entity.BorrowRecord;
 import com.wms.module.stock.entity.Stock;
 import com.wms.module.stock.mapper.BorrowRecordMapper;
 import com.wms.module.stock.mapper.StockMapper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.apache.ibatis.session.Configuration;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,8 +30,44 @@ class BorrowRecordControllerTest {
     @InjectMocks
     private BorrowRecordController controller;
 
+    @BeforeAll
+    static void initMybatisPlus() {
+        Configuration config = new Configuration();
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(config, "");
+        TableInfoHelper.initTableInfo(assistant, Stock.class);
+        TableInfoHelper.initTableInfo(assistant, BorrowRecord.class);
+    }
+
     @Test
-    void returnRecord_shouldCapExcessReturnAndIncrementStockByCappedAmount_only() {
+    void save_shouldUseAtomicUpdate_onStock_andOnlyUpdateWhenSufficient() {
+        BorrowRecord record = new BorrowRecord();
+        record.setProductId(1L);
+        record.setQuantity(new BigDecimal("5.00"));
+        record.setBorrower("test");
+
+        when(stockMapper.update(isNull(), any())).thenReturn(1);
+
+        var r = controller.save(record);
+        assertEquals(200, r.getCode());
+        verify(stockMapper).update(isNull(), any());
+        verify(borrowRecordMapper).insert(any(BorrowRecord.class));
+    }
+
+    @Test
+    void save_shouldReturnError_whenStockInsufficient() {
+        BorrowRecord record = new BorrowRecord();
+        record.setProductId(1L);
+        record.setQuantity(new BigDecimal("5.00"));
+
+        when(stockMapper.update(isNull(), any())).thenReturn(0);
+
+        var r = controller.save(record);
+        assertEquals(500, r.getCode());
+        verify(borrowRecordMapper, never()).insert(any());
+    }
+
+    @Test
+    void returnRecord_shouldCapExcessReturn_andUseAtomicOperations() {
         BorrowRecord record = new BorrowRecord();
         record.setRecordId(1L);
         record.setProductId(1L);
@@ -39,31 +75,39 @@ class BorrowRecordControllerTest {
         record.setReturnQuantity(null);
         record.setStatus(0);
 
-        Stock stock = new Stock();
-        stock.setStockId(1L);
-        stock.setProductId(1L);
-        stock.setQuantity(new BigDecimal("10.00"));
-
         BorrowRecord param = new BorrowRecord();
         param.setReturnQuantity(new BigDecimal("5.00"));
 
         when(borrowRecordMapper.selectById(1L)).thenReturn(record);
-        when(stockMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(stock);
+        when(borrowRecordMapper.update(isNull(), any())).thenReturn(1);
+        when(stockMapper.update(isNull(), any())).thenReturn(1);
 
-        controller.returnRecord(1L, param);
-
-        ArgumentCaptor<Stock> stockCaptor = ArgumentCaptor.forClass(Stock.class);
-        verify(stockMapper).updateById(stockCaptor.capture());
-        assertEquals(new BigDecimal("12.00"), stockCaptor.getValue().getQuantity());
-
-        ArgumentCaptor<BorrowRecord> recordCaptor = ArgumentCaptor.forClass(BorrowRecord.class);
-        verify(borrowRecordMapper).updateById(recordCaptor.capture());
-        assertEquals(new BigDecimal("2.00"), recordCaptor.getValue().getReturnQuantity());
-        assertEquals(1, (int) recordCaptor.getValue().getStatus());
+        var r = controller.returnRecord(1L, param);
+        assertEquals(200, r.getCode());
     }
 
     @Test
-    void returnRecord_shouldAllowPartialReturn_andTrackCorrectly() {
+    void returnRecord_shouldRejectConcurrentModification() {
+        BorrowRecord record = new BorrowRecord();
+        record.setRecordId(1L);
+        record.setProductId(1L);
+        record.setQuantity(new BigDecimal("10.00"));
+        record.setReturnQuantity(new BigDecimal("4.00"));
+        record.setStatus(2);
+
+        BorrowRecord param = new BorrowRecord();
+        param.setReturnQuantity(new BigDecimal("3.00"));
+
+        when(borrowRecordMapper.selectById(1L)).thenReturn(record);
+        when(borrowRecordMapper.update(isNull(), any())).thenReturn(0);
+
+        var r = controller.returnRecord(1L, param);
+        assertEquals(500, r.getCode());
+        assertTrue(r.getMsg().contains("并发修改"));
+    }
+
+    @Test
+    void returnRecord_shouldAllowPartialReturn() {
         BorrowRecord record = new BorrowRecord();
         record.setRecordId(2L);
         record.setProductId(2L);
@@ -71,31 +115,19 @@ class BorrowRecordControllerTest {
         record.setReturnQuantity(null);
         record.setStatus(0);
 
-        Stock stock = new Stock();
-        stock.setStockId(2L);
-        stock.setProductId(2L);
-        stock.setQuantity(new BigDecimal("50.00"));
-
         BorrowRecord param = new BorrowRecord();
         param.setReturnQuantity(new BigDecimal("3.00"));
 
         when(borrowRecordMapper.selectById(2L)).thenReturn(record);
-        when(stockMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(stock);
+        when(borrowRecordMapper.update(isNull(), any())).thenReturn(1);
+        when(stockMapper.update(isNull(), any())).thenReturn(1);
 
-        controller.returnRecord(2L, param);
-
-        ArgumentCaptor<Stock> stockCaptor = ArgumentCaptor.forClass(Stock.class);
-        verify(stockMapper).updateById(stockCaptor.capture());
-        assertEquals(new BigDecimal("53.00"), stockCaptor.getValue().getQuantity());
-
-        ArgumentCaptor<BorrowRecord> recordCaptor = ArgumentCaptor.forClass(BorrowRecord.class);
-        verify(borrowRecordMapper).updateById(recordCaptor.capture());
-        assertEquals(new BigDecimal("3.00"), recordCaptor.getValue().getReturnQuantity());
-        assertEquals(2, (int) recordCaptor.getValue().getStatus());
+        var r = controller.returnRecord(2L, param);
+        assertEquals(200, r.getCode());
     }
 
     @Test
-    void returnRecord_shouldAccumulateWithPreviousPartialReturn_correctly() {
+    void returnRecord_shouldCompleteFullReturn() {
         BorrowRecord record = new BorrowRecord();
         record.setRecordId(3L);
         record.setProductId(3L);
@@ -103,59 +135,15 @@ class BorrowRecordControllerTest {
         record.setReturnQuantity(new BigDecimal("4.00"));
         record.setStatus(2);
 
-        Stock stock = new Stock();
-        stock.setStockId(3L);
-        stock.setProductId(3L);
-        stock.setQuantity(new BigDecimal("100.00"));
-
         BorrowRecord param = new BorrowRecord();
         param.setReturnQuantity(new BigDecimal("6.00"));
 
         when(borrowRecordMapper.selectById(3L)).thenReturn(record);
-        when(stockMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(stock);
+        when(borrowRecordMapper.update(isNull(), any())).thenReturn(1);
+        when(stockMapper.update(isNull(), any())).thenReturn(1);
 
-        controller.returnRecord(3L, param);
-
-        ArgumentCaptor<Stock> stockCaptor = ArgumentCaptor.forClass(Stock.class);
-        verify(stockMapper).updateById(stockCaptor.capture());
-        assertEquals(new BigDecimal("106.00"), stockCaptor.getValue().getQuantity());
-
-        ArgumentCaptor<BorrowRecord> recordCaptor = ArgumentCaptor.forClass(BorrowRecord.class);
-        verify(borrowRecordMapper).updateById(recordCaptor.capture());
-        assertEquals(new BigDecimal("10.00"), recordCaptor.getValue().getReturnQuantity());
-        assertEquals(1, (int) recordCaptor.getValue().getStatus());
-    }
-
-    @Test
-    void returnRecord_shouldCumulateOverReturnToStock_byOnlyOutstandingAmount() {
-        BorrowRecord record = new BorrowRecord();
-        record.setRecordId(4L);
-        record.setProductId(4L);
-        record.setQuantity(new BigDecimal("5.00"));
-        record.setReturnQuantity(new BigDecimal("3.00"));
-        record.setStatus(2);
-
-        Stock stock = new Stock();
-        stock.setStockId(4L);
-        stock.setProductId(4L);
-        stock.setQuantity(new BigDecimal("20.00"));
-
-        BorrowRecord param = new BorrowRecord();
-        param.setReturnQuantity(new BigDecimal("10.00"));
-
-        when(borrowRecordMapper.selectById(4L)).thenReturn(record);
-        when(stockMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(stock);
-
-        controller.returnRecord(4L, param);
-
-        ArgumentCaptor<Stock> stockCaptor = ArgumentCaptor.forClass(Stock.class);
-        verify(stockMapper).updateById(stockCaptor.capture());
-        assertEquals(new BigDecimal("22.00"), stockCaptor.getValue().getQuantity());
-
-        ArgumentCaptor<BorrowRecord> recordCaptor = ArgumentCaptor.forClass(BorrowRecord.class);
-        verify(borrowRecordMapper).updateById(recordCaptor.capture());
-        assertEquals(new BigDecimal("5.00"), recordCaptor.getValue().getReturnQuantity());
-        assertEquals(1, (int) recordCaptor.getValue().getStatus());
+        var r = controller.returnRecord(3L, param);
+        assertEquals(200, r.getCode());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.wms.module.stock.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wms.common.R;
 import com.wms.module.stock.entity.BorrowRecord;
@@ -38,18 +39,18 @@ public class BorrowRecordController {
     @PostMapping
     @Transactional
     public R<?> save(@RequestBody BorrowRecord record) {
-        Stock stock = stockMapper.selectOne(
-                new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, record.getProductId()));
-        if (stock == null || stock.getQuantity().compareTo(record.getQuantity()) < 0) {
+        int affected = stockMapper.update(null,
+                new LambdaUpdateWrapper<Stock>()
+                        .setSql("quantity = quantity - " + record.getQuantity())
+                        .set(Stock::getLastUpdateTime, LocalDateTime.now())
+                        .eq(Stock::getProductId, record.getProductId())
+                        .ge(Stock::getQuantity, record.getQuantity()));
+        if (affected == 0) {
             return R.error("库存不足");
         }
 
-        stock.setQuantity(stock.getQuantity().subtract(record.getQuantity()));
-        stock.setLastUpdateTime(LocalDateTime.now());
-        stockMapper.updateById(stock);
-
         record.setRecordNo("BR" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) +
-                System.currentTimeMillis() % 10000);
+                System.nanoTime() % 100000);
         record.setBorrowDate(LocalDate.now());
         record.setStatus(0);
         borrowRecordMapper.insert(record);
@@ -73,25 +74,31 @@ public class BorrowRecordController {
         BigDecimal stillOwed = borrowed.subtract(prevReturn);
 
         BigDecimal actualReturn = returnQty.compareTo(stillOwed) < 0 ? returnQty : stillOwed;
-
-        Stock stock = stockMapper.selectOne(
-                new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, record.getProductId()));
-        if (stock != null) {
-            stock.setQuantity(stock.getQuantity().add(actualReturn));
-            stock.setLastUpdateTime(LocalDateTime.now());
-            stockMapper.updateById(stock);
-        }
-
         BigDecimal totalReturn = prevReturn.add(actualReturn);
-        record.setReturnQuantity(totalReturn);
-        record.setActualReturnDate(LocalDate.now());
 
-        if (totalReturn.compareTo(borrowed) >= 0) {
-            record.setStatus(1);
+        int newStatus = totalReturn.compareTo(borrowed) >= 0 ? 1 : 2;
+
+        LambdaUpdateWrapper<BorrowRecord> uw = new LambdaUpdateWrapper<BorrowRecord>()
+                .set(BorrowRecord::getReturnQuantity, totalReturn)
+                .set(BorrowRecord::getActualReturnDate, LocalDate.now())
+                .set(BorrowRecord::getStatus, newStatus)
+                .eq(BorrowRecord::getRecordId, id)
+                .eq(BorrowRecord::getStatus, record.getStatus());
+        if (prevReturn.compareTo(BigDecimal.ZERO) == 0) {
+            uw.isNull(BorrowRecord::getReturnQuantity);
         } else {
-            record.setStatus(2);
+            uw.eq(BorrowRecord::getReturnQuantity, prevReturn);
         }
-        borrowRecordMapper.updateById(record);
+        int recordAffected = borrowRecordMapper.update(null, uw);
+        if (recordAffected == 0) {
+            return R.error("归还失败，记录已被并发修改，请刷新后重试");
+        }
+
+        stockMapper.update(null,
+                new LambdaUpdateWrapper<Stock>()
+                        .setSql("quantity = quantity + " + actualReturn)
+                        .set(Stock::getLastUpdateTime, LocalDateTime.now())
+                        .eq(Stock::getProductId, record.getProductId()));
         return R.ok();
     }
 

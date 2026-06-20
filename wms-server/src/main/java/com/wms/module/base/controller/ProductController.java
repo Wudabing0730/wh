@@ -16,6 +16,7 @@ import com.wms.module.stock.mapper.BorrowRecordMapper;
 import com.wms.module.stock.mapper.InventoryCheckMapper;
 import com.wms.module.stock.mapper.StockMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -72,6 +73,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public R<?> delete(@PathVariable Long id) {
         Long stockCount = stockMapper.selectCount(
                 new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, id));

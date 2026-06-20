@@ -9,6 +9,7 @@ import com.wms.module.base.mapper.WarehouseLocationMapper;
 import com.wms.module.stock.entity.Stock;
 import com.wms.module.stock.mapper.StockMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -41,6 +42,7 @@ public class WarehouseLocationController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public R<?> delete(@PathVariable Long id) {
         Long productCount = productMapper.selectCount(
                 new LambdaQueryWrapper<Product>().eq(Product::getDefaultLocationId, id));

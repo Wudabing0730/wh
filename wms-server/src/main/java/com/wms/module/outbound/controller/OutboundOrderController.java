@@ -1,6 +1,7 @@
 package com.wms.module.outbound.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wms.common.R;
 import com.wms.module.outbound.entity.OutboundOrder;
@@ -38,7 +39,7 @@ public class OutboundOrderController {
     @PostMapping
     public R<?> save(@RequestBody OutboundOrder order) {
         order.setOrderNo("OUT" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
-                + System.currentTimeMillis() % 1000);
+                + System.nanoTime() % 100000);
         order.setStatus(0);
         order.setOrderTime(LocalDateTime.now());
         outboundOrderMapper.insert(order);
@@ -52,15 +53,15 @@ public class OutboundOrderController {
         if (order == null) return R.error("出库单不存在");
         if (order.getStatus() != 0) return R.error("该出库单已审核");
 
-        Stock stock = stockMapper.selectOne(
-                new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, order.getProductId()));
-        if (stock == null || stock.getQuantity().compareTo(order.getQuantity()) < 0) {
-            return R.error("库存不足，当前库存：" + (stock == null ? 0 : stock.getQuantity()));
+        int affected = stockMapper.update(null,
+                new LambdaUpdateWrapper<Stock>()
+                        .setSql("quantity = quantity - " + order.getQuantity())
+                        .set(Stock::getLastUpdateTime, LocalDateTime.now())
+                        .eq(Stock::getProductId, order.getProductId())
+                        .ge(Stock::getQuantity, order.getQuantity()));
+        if (affected == 0) {
+            return R.error("库存不足或产品不存在");
         }
-
-        stock.setQuantity(stock.getQuantity().subtract(order.getQuantity()));
-        stock.setLastUpdateTime(LocalDateTime.now());
-        stockMapper.updateById(stock);
 
         order.setStatus(1);
         order.setConfirmOperatorId(operatorId);

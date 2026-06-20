@@ -56,10 +56,11 @@ public class UserController {
             user.setPassword(PasswordUtil.encrypt(user.getPassword(), user.getSalt()));
         } else {
             User dbUser = userMapper.selectById(user.getUserId());
-            if (dbUser != null) {
-                user.setPassword(dbUser.getPassword());
-                user.setSalt(dbUser.getSalt());
+            if (dbUser == null) {
+                return R.error("用户不存在，可能已被删除");
             }
+            user.setPassword(dbUser.getPassword());
+            user.setSalt(dbUser.getSalt());
         }
         userMapper.updateById(user);
         return R.ok();

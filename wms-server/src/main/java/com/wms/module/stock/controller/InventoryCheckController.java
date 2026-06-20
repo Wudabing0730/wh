@@ -35,13 +35,15 @@ public class InventoryCheckController {
     }
 
     @PostMapping
+    @Transactional
     public R<?> save(@RequestBody InventoryCheck check) {
         Stock stock = stockMapper.selectOne(
                 new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, check.getProductId()));
         BigDecimal bookQty = stock != null ? stock.getQuantity() : BigDecimal.ZERO;
 
         check.setCheckNo("CK" + java.time.LocalDateTime.now()
-                .format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")));
+                .format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
+                + System.nanoTime() % 100000);
         check.setBookQuantity(bookQty);
         check.setDiffQuantity(check.getActualQuantity().subtract(bookQty));
         check.setCheckDate(LocalDate.now());
@@ -63,6 +65,12 @@ public class InventoryCheckController {
             stock.setQuantity(check.getActualQuantity());
             stock.setLastUpdateTime(java.time.LocalDateTime.now());
             stockMapper.updateById(stock);
+        } else {
+            stock = new Stock();
+            stock.setProductId(check.getProductId());
+            stock.setQuantity(check.getActualQuantity());
+            stock.setLastUpdateTime(java.time.LocalDateTime.now());
+            stockMapper.insert(stock);
         }
 
         check.setStatus(1);

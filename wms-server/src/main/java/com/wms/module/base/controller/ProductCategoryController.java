@@ -7,6 +7,7 @@ import com.wms.module.base.entity.ProductCategory;
 import com.wms.module.base.mapper.ProductCategoryMapper;
 import com.wms.module.base.mapper.ProductMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -61,6 +62,7 @@ public class ProductCategoryController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public R<?> delete(@PathVariable Long id) {
         Long childCount = categoryMapper.selectCount(
                 new LambdaQueryWrapper<ProductCategory>().eq(ProductCategory::getParentId, id));

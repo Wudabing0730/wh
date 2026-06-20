@@ -1,6 +1,7 @@
 package com.wms.module.inbound.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wms.common.R;
 import com.wms.module.base.entity.Product;
@@ -51,7 +52,7 @@ public class InboundOrderController {
     @PostMapping
     public R<?> save(@RequestBody InboundOrder order) {
         order.setOrderNo("IN" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
-                + System.currentTimeMillis() % 1000);
+                + System.nanoTime() % 100000);
         order.setStatus(0);
         order.setOrderTime(LocalDateTime.now());
         inboundOrderMapper.insert(order);
@@ -74,10 +75,13 @@ public class InboundOrderController {
         order.setConfirmTime(LocalDateTime.now());
         inboundOrderMapper.updateById(order);
 
-        Stock stock = stockMapper.selectOne(
-                new LambdaQueryWrapper<Stock>().eq(Stock::getProductId, order.getProductId()));
-        if (stock == null) {
-            stock = new Stock();
+        int affected = stockMapper.update(null,
+                new LambdaUpdateWrapper<Stock>()
+                        .setSql("quantity = quantity + " + order.getQuantity())
+                        .set(Stock::getLastUpdateTime, LocalDateTime.now())
+                        .eq(Stock::getProductId, order.getProductId()));
+        if (affected == 0) {
+            Stock stock = new Stock();
             stock.setProductId(order.getProductId());
             stock.setQuantity(order.getQuantity());
             Product product = productMapper.selectById(order.getProductId());
@@ -86,10 +90,6 @@ public class InboundOrderController {
             }
             stock.setLastUpdateTime(LocalDateTime.now());
             stockMapper.insert(stock);
-        } else {
-            stock.setQuantity(stock.getQuantity().add(order.getQuantity()));
-            stock.setLastUpdateTime(LocalDateTime.now());
-            stockMapper.updateById(stock);
         }
         return R.ok();
     }
